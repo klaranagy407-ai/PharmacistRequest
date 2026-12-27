@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connect with your EVA Pharma</title>
+
+<script>
+/* ============ EDIT ONLY THIS PART ============ */
+const CONFIG = {
+  // Paste the Apps Script web app URL here (it ends in /exec)
+  scriptUrl: "PASTE_YOUR_WEB_APP_URL_HERE",
+
+  kicker: "ONLY FOR HEALTHCARE PROFESSIONALS",
+  title: "Connect with your *EVA Pharma*",   // words between * * are yellow
+  subtitle: "Share your contact details and preferred method of communication.",
+  button: "Send my request",
+  privacy: "EVA Pharma collects these details only to arrange contact with your EVA Pharma partner. They are stored securely, used only for this purpose, not shared outside EVA Pharma, and kept only as long as needed for it. You can ask us at any time to update or delete your details, or to stop contacting you, by replying to our WhatsApp message.",
+  consent: "I have read the privacy notice and agree",
+  thanksTitle: "Thank you!",
+  thanksText: "We have received your request.",
+  footer: "For healthcare professionals only."
+};
+
+/* Types: text, email, egyptMobile, select, pills.
+   half:true puts two neighbouring fields side by side.
+   Each "name" must also be in COLUMNS in Code.gs. */
+const FIELDS = [
+  { name:"fullName", label:"Full name", type:"text", required:true, placeholder:"Enter your full name" },
+  { name:"governorate", label:"Governorate", type:"select", required:true, half:true, placeholder:"Select governorate",
+    options:["Alexandria","Aswan","Asyut","Beheira","Beni Suef","Cairo","Dakahlia","Damietta","Faiyum","Gharbia",
+      "Giza","Ismailia","Kafr El Sheikh","Luxor","Matrouh","Minya","Monufia","New Valley","North Sinai","Port Said",
+      "Qalyubia","Qena","Red Sea","Sharqia","Sohag","South Sinai","Suez"] },
+  { name:"city", label:"City / District", type:"text", required:true, half:true, placeholder:"Enter your city or district" },
+  { name:"pharmacy", label:"Pharmacy name", type:"text", required:true, placeholder:"Enter pharmacy name" },
+  { name:"mobile", label:"Mobile number", type:"egyptMobile", required:true, hint:"Enter your Egyptian mobile number." },
+  { name:"email", label:"Email address", type:"email", placeholder:"name@example.com" },
+  { name:"contact", label:"Preferred contact method", type:"pills", required:true,
+    options:["Phone call","WhatsApp","Visit","Email"] },
+  { name:"time", label:"Preferred contact time", type:"select", placeholder:"No preference",
+    options:["Morning","Afternoon","Evening"] }
+];
+/* ============ END OF EDIT PART ============ */
+</script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Brand colours: change these */
+:root{--main:#5A4B81;--button:#5A4B81;--focus:#1BB3CC;
+      --ink:#2B2340;--muted:#6B6580;--line:#E4E0EE;--bg:#F6F4FA;--error:#C0402B}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:Poppins,Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg)}
+.hero{background:radial-gradient(circle at 85% 10%,#8E7EC0 0%,transparent 45%),linear-gradient(160deg,#6E5DA3,#4E4176 60%,#3E3360);color:#fff;padding:28px 22px 74px}
+.wrap{max-width:620px;margin:0 auto}
+.logo{background:#fff;border-radius:14px;padding:8px 12px;display:inline-block}.logo img{height:44px;display:block}
+.kick{margin-top:22px;font-size:13px;font-weight:700;letter-spacing:3px;color:#B8F1FA}
+h1{font-size:28px;font-weight:800;line-height:1.2;margin-top:6px}h1 em{font-style:normal;color:#FFE7A8}
+.sub{margin-top:10px;font-size:15px;line-height:1.5}
+.page{max-width:620px;margin:-48px auto 0}
+.card{background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(62,51,96,.14);padding:26px 22px}
+@media(max-width:480px){.kick{font-size:11px;letter-spacing:2px}}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;margin-bottom:18px}
+.f{grid-column:1/-1;border:0;min-width:0}.f.half{grid-column:auto}
+@media(max-width:480px){.f.half{grid-column:1/-1}}
+.lbl{display:block;font-size:14px;font-weight:600;margin-bottom:7px}
+.lbl small{font-weight:400;color:var(--muted)}.req{color:var(--error)}
+.in{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.in:focus{outline:2px solid var(--focus);border-color:var(--focus)}
+.bad .in,.bad .pills label{border-color:var(--error)}
+.tel{display:flex;gap:8px}.cc{display:flex;align-items:center;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pills label{cursor:pointer;position:relative}
+.pills label{display:flex;align-items:center;gap:9px;padding:11px 16px;border:1.5px solid var(--line);border-radius:10px;font-size:15px}
+.pills input{width:18px;height:18px;accent-color:var(--main)}
+.pills label:has(:checked){border-color:var(--main);background:var(--bg)}
+.pills label:has(:focus-visible){outline:2px solid var(--focus)}
+.privacy{font-size:13px;line-height:1.55;color:var(--muted);background:var(--bg);border-radius:12px;padding:16px;margin-bottom:16px}
+.privacy b{display:block;margin-bottom:4px;color:var(--ink)}
+.consent{display:flex;gap:12px;font-size:14px;line-height:1.5}
+.consent input{width:20px;height:20px;flex:none;accent-color:var(--main)}
+button{width:100%;font:inherit;font-weight:700;color:#fff;background:var(--button);border:0;border-radius:14px;padding:15px;margin-top:14px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#err{color:var(--error);font-size:14px;margin-top:10px}
+#done{text-align:center;padding:20px 6px}
+.tick{width:64px;height:64px;border-radius:50%;background:var(--button);color:#fff;font-size:34px;line-height:64px;margin:0 auto 14px}
+#done p{color:var(--muted);margin-top:8px}
+#preview{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
+.foot{text-align:center;padding:24px;font-size:12px;line-height:1.55;color:var(--muted)}
+.trap{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="logo"><img alt="EVA Pharma" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJkAAABUCAYAAACRKpXQAAAL2ElEQVR42u2deYxX1RXHPzMDdFCWALIoa6EqWkQQFVG2GghGUCAjpUpxF1qkgeJWY8WttbbFEoiQAsVqMagYEKRgRYIEQoRSArhAQUoUAQvUQqVsZZjpH+f8nMvz7e/9fjO/39xv8vJ+DG+5777vO/ecc889p6hlq7ZYuGIc8ADQ0fH3D4GfA2/ZLgqHIkuyr/E50Cbmud8FttkudEdxLX72bkClsbVJcK2P9RovW0pZkgFcpYTYnIVr367XbmKpVTtJdoMS4K85uNe/gVmWXrWHZN2AI8DbOb7vGOBvlmKFT7JxOiw2rqb79wAOWJIVJtoCO4EZKV5zJTAYKHJs5wFlPpKyBTDPujAKCxOBqSldawnwA+BkhHPqAXe66GTXA+9ZSWYJlsH9QAkwLCLBAP4HzFYp1xRYpn9fpcOnJVktJ1hfJcdMoCKFNh0Ghug1nwQussNl/mIS8HyC83cAXVUKWaSMOpZgdAJ2WyrY4dILjyQg2GagoSWYJZkfHgWei3nu08AVwH8jnNMS+A2wHHgVGG3pU9g62TNIuE1UnAb6ABtCHt9P71MH6O/y/3sRf9xu4D5Lp8Ih2SJgeExLr5Pug9AAeBEYQbRIjDeApyyt8pdkrRGv+mUxrcfOIY+9EQlILInZzvVAL0ut/NPJRgCfxCTYwggEG4k4T0sStPUa4F1Lrfwi2URgAVA/xrmTgVtCHtsceC2lNg9QA8ECKGnQoHFNbdv5SIx9XAtyKDAnwvFbgGYptv9C4BCw0epkNVMnuwuZYK4b49yDwEDggwjnDAGWZulZGgNfYT3+NQY9gVuBCTHP/xT4dozzFpPd4MUp1dCX1wHfMVSiC1QlqA+cQRbOfIm4dTJ9cJgClmR1kADDaQmusRS4OcZ5F6n1mS3sAdrnqB9HIaFG1wL3xjj/t8AmNZbKC0WStQZ6A9OR4L44OIGE5KyIeX62IyPaKck+y9L1B+j+BeDihNd6SPf/BJ4A5hNtVqRGkWwAcGlCyQXiae+U8BplOXjeNlkg2Q0qrbLR/laqE89CVmDNyweSFat+0BD4UUxRbuIUMn94Vwpt65iD569PuqHlZaQX/XsCWYdwyvhbucGPAdrX5dVNsn6qNGaiSEtV0eyJhB33TbGTX1PjoDYaaRNVbyKFEWAlMnW2IR+sy676VXXPYjtPAx8hkRNpY3fKH4GXtEiCm5H1BiSM0n2nOj7QNDz+H+jLvx3Yn4WXs1Atpiuy1AcrctDPXyQ4d3xCgp1BZj6aVtcIkC0XxmLEwVkSQ9eqUDE+Pkd9kG0XxnY1coixZvPPqoTHRXdkJoNCnLscpkPxBSqJ/qNSyW07CmxVZbYUOCeHBAOJB8smfhnjnHuQ1edxCfYnXbxS7QSzqaOqUJqC3oTP4t5DRJtSezHJO8VGYdRInEQckGmjU0SCzUtAsLE1kWCFslqJFKM+KlO83pKIi1T+AgwqFOllSeb/stIg2l7VS8OgM+KeKYnplmiKDVrMS6IlwXrEK0/IJX3bYxLslXwgmCVZ+kQbS/j4/vHED8j8CXm0JM8Ol8FEe5eqSAcv3A38McK15xB//vYyHV6xJCscDHT0Vx/VheL6oLYBlxSigm9Jlg7KiZ9jbBjwZiH5vyzJahaSSK8z+f6erOKfXQxDXCKX1GZBUFtJ1llf/qQs3uOrhMPj/nweIi3J4O/ISu/nlWzbUi5EUYlEAZNg8Ulr7AryvMcGZKEEOpxlyBEnr+uDpFeI4kNyt7oJG4WRfTRAQo0IyKWxGtiFxLu1Q1ZYjSLd2H2QTNuvY1eQF6Ry/mY1t2EvktbgJDbhSkFiMbIYtrowGZnrPInN6lPQeB+JQj2Yw3s+qdbjM9jUUbUGB5C8sFOzfJ831PJ8yuYnq72YhKz4TjPLzzEklVUJ8H1SWPpvSZb/2IesdSxSa3JPjGu8jawWKlIr9i3SqXKCnbukIGuTt0eco+ci6RaGI/60JogLZBcSPr0eOI5464/brsO6MCzscGlhSWZhYUlmYUlmYUlmYWFJZmFJZmFhSWZhSWZhSWZhYUlmQU2bIL8jJOl2Auv0dzOkPuR+wtUmGoKk91ztk0JzlLapMbKiKEnS4JF6nWKXTNqHkeR0az3O7YVETIRJP94H+BaSspwQOdDKkLxlyyOEHh3We+BI2rxPf3vduxsS9bsHyT8bBs2QQhSrCJdQ+Soklf4aPIqmFbVs1fb8iFmrL0SiDp5DUh8BzMA/z6uZ/PcEkhfWiUZIbllSSC4yF0mCghHPVexSvOG03tcZ+lwZITVA2GPrIdkcm1CVmeeFgHMeB57W3/9CokDQD6DYeI6BHkSrdCTlGxbiI9gfsdpLZVAqhWKP2PJTLgmETyErd3bpMcuM468nuEQLxpIvN3yC+/KwJPhUO6qBbufo/krt9Lpkr+aREzMMgkG4asKZPLbzkQpvjYxnaAT8mKrMQ4So/xlUfWWWQ+ITohCtiQVeJHPGlDWkKgu1uZVydhXctUj8FMi6xSF4J/01ayiN9kngmzZeMlJqVhj7TfpVv6T3nZQDkvXQYWuQ9tsIwpfLGe8oR5P5/Xuj38JkiPydz//dAdwUUV/PrFst0ZFqRBjFfyHRQoM3OzrRDR04e+nXTg/dIYN7gTsdw2i28CvdT8gBwbrr/VZoP7dQvTGsnuSFQyEr1a1RadbV45gJRjnCYyFqKZUiedv+oB/uIEMX9iVZk4idt8VRmACPggUY+eWDyDoXeNnla8lnPGJUFQaJoiVCVsbTJI/u7efzQY3T9zQZeBipqxAUKp4pFXSf7j8zal/5kqw0YuNnG8PRUG2sU9k1CfMYwUlGnBhMdquR5KJgRHvVDxfpvz8CfoGEcRMyL1oaWKoG0UgXS/woMDOE5Mzgnbh+smtVnJZ6bG5Ybfzu7yLF6voQCEeqzC6cnZeLFAqa+hFsLlXpOLO1BqILcLXLPT7X9j1OuBSeXshYqPcTrhDYMYe0eUKl0lCkXDQu7hI3K9T57jE+mkudJKvnOHCrT4katyq3Hzt8Rjgq82bg5adZ4EgZjlGZw83qiYK7kfqaXdWX0wOpzT1FFdUWwK/1hXsNU5UBWxCmOoYTU3U45vJhmqgwikg01w+ylz5HL8SXmCHXTMLXCzB1p/Eq4d6LUNXuJiMRMy613Oc7/WStVSEPg6YexdBNv9RYHUbR4WG4YSmdjOhnqYyZznKuj3RyKrvTA9pEwnSbW9Ttc4uHtfdTvKvjPgo8G3DfTeqSieLDO+5IFjOYs53D25TgXXyu6+Xv/MY9i10UvAnq9+qtYrSvOvvO9SAYhu8MlRiZ4ShDsB0hcj3MJjt1Mst0WOqAzDi00A4o8iCYkzhBmx/GAJerFHJzCVzuoWY4sca4X31kTWcGV8bol3kOJ+1youuxXhmNlhn6+Nc6R7mjKu70GI3e6qLntfMYBr0kxlgPy3SzcWxRjApti6rRqnzQsMT8dMwOATrh9zi7DtSNCSunjFUV4hokJ0cUtA4p8Y9kJF0dlwLncbBcydDdUFKbO+bf4qBGlNIjWcF4VB3Zpf1dYeg9PYDzdOS4jqp5YVzqpO9y/O1iHSG+MBTxKHhYh82ofbyKqjqeB1wkdEttW30v62l/woJV3bXjjiCT0xnD4H2PoQRjnizsV7QvTwg2Bpk9uQ0pFI9PUMArqoCvi1BeemdCwbCWeKXAQWZwJuI/3XRQjb0hThbeRrJyfhk0Nn5vJHiezG8itrfxexr5lbiFEEbV62pldvSxLoOMjcocPdNDup8YcNwh08dZ7KEn+W39PC48zSW/1wmkCm0SmF93WZ4Nl9tDSIxyJCLjavVjRSGZl66UFBUu9+4J/DBOKe1iwkUDmPjSR5L9zIUgbh1lev53UHhYp3rJMKIX5jLRNsAwMKXZ3hTb35Jvev0buoxYfnhA969mEq7MUXO/ro+VUwdxXAbFd01B5kB36vH4pNFcQrjCVw0Qp+bRCEbEaA/fU9hO7h8ySfA96qva4gjQPEa0EjntkVi9lS6+tKBnfkz1aWdf3qpCIWrwZ0cl2UaHQBpHcAyciX8Anf4POnZrt7lKBHIAAAAASUVORK5CYII="></div>
+  <div class="kick" data-t="kicker"></div>
+  <h1 id="title"></h1>
+  <p class="sub" data-t="subtitle"></p>
+</div></header>
+<main class="page">
+<div class="card">
+  <form id="form" novalidate>
+    <div id="fields"></div>
+    <div class="trap" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>
+    <div class="privacy"><b>Privacy notice</b><span data-t="privacy"></span></div>
+    <label class="consent"><input type="checkbox" id="consent"><span><span data-t="consent"></span> <span class="req">*</span></span></label>
+    <button id="btn" data-t="button"></button>
+    <div id="err" role="alert"></div>
+    <p id="preview" hidden>Private preview — submissions are not collected yet.</p>
+  </form>
+  <div id="done" hidden><div class="tick">✓</div><h2 data-t="thanksTitle"></h2><p data-t="thanksText"></p></div>
+</div>
+</main>
+<div class="foot" data-t="footer"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+document.title = CONFIG.title.replaceAll("*", "");
+document.querySelectorAll("[data-t]").forEach(e => e.textContent = CONFIG[e.dataset.t]);
+// The preview line disappears by itself once a real script URL is pasted in
+const LIVE = CONFIG.scriptUrl.startsWith("https://");
+$("preview").hidden = LIVE;
+
+CONFIG.title.split("*").forEach((t, i) => $("title").append(i % 2 ? el("em",{},t) : t));
+
+// Build the fields from the list above
+function el(tag, props, ...kids){ const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+FIELDS.forEach(f => {
+  const pills = f.type === "pills";
+  const label = el(pills ? "legend" : "label", {className:"lbl"}, f.label + " ",
+    f.required ? el("span",{className:"req"},"*") : el("small",{},"(optional)"));
+  let input;
+  if (pills) {
+    input = el("div",{className:"pills"}, ...f.options.map(o =>
+      el("label",{}, el("input",{type:"radio",name:f.name,value:o}), el("span",{},o))));
+  } else {
+    label.htmlFor = f.name;
+    if (f.type === "select") {
+      input = el("select",{id:f.name,name:f.name,className:"in"}, el("option",{value:""},f.placeholder || "Select"),
+        ...f.options.map(o => el("option",{value:o},o)));
+    } else {
+      input = el("input",{id:f.name,name:f.name,className:"in",maxLength:200,type:f.type==="email"?"email":"text",placeholder:f.placeholder||""});
+      if (f.type === "egyptMobile") {
+        const m = input; m.type = "tel"; m.placeholder = "1XXXXXXXXX";
+        // Accepts 01..., 201..., +201... and keeps the 10 digits
+        m.oninput = () => m.value = m.value.replace(/\D/g,"").replace(/^(00)?20/,"").replace(/^0+/,"").slice(0,10);
+        input = el("div",{className:"tel"}, el("div",{className:"cc"},"+20"), m);
+      }
+    }
+  }
+  const box = el(pills ? "fieldset" : "div",{id:"box-"+f.name,className:"f"+(f.half?" half":"")}, label, input,
+    ...(f.hint ? [el("div",{className:"hint"},f.hint)] : []));
+  $("fields").append(box);
+});
+
+function valid(f, v){
+  if (!v) return !f.required;
+  if (f.type === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  if (f.type === "egyptMobile") return /^1[0125]\d{8}$/.test(v);
+  return true;
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("err").textContent = "";
+  const form = new FormData($("form")), missing = [];
+  // ?src=Name in the link is saved with each reply
+  const data = { source:(new URLSearchParams(location.search).get("src") || "Direct").slice(0,40),
+                 website:$("website").value };
+  FIELDS.forEach(f => {
+    const v = String(form.get(f.name) || "").trim();
+    // Email becomes required if they ask to be contacted by email
+    const ok = valid(f, v) && !(f.name === "email" && !v && form.get("contact") === "Email");
+    $("box-"+f.name).classList.toggle("bad", !ok);
+    if (!ok) missing.push(f.label);
+    data[f.name] = f.type === "egyptMobile" && v ? "+20" + v : v;
+  });
+  data.consent = $("consent").checked ? "Yes" : "";
+  if (!data.consent) missing.push("Consent");
+  if (missing.length) { $("err").textContent = "Please check: " + missing.join(", ") + "."; return; }
+
+  if (!LIVE) { $("err").textContent = "Preview only: nothing was sent."; return; }
+
+  $("btn").disabled = true; $("btn").textContent = "Sending…";
+  try {
+    const res = await fetch(CONFIG.scriptUrl, { method:"POST", body:JSON.stringify(data) });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error);
+    $("form").hidden = true; $("done").hidden = false; scrollTo(0,0);
+  } catch (x) {
+    console.error(x);
+    $("err").textContent = "Your request was not confirmed. Please try again.";
+    $("btn").disabled = false; $("btn").textContent = CONFIG.button;
+  }
+};
+</script>
+</body>
+</html>
